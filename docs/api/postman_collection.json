@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "InsureCore Platform API Collection",
+    "_postman_id": "c92842fa-48df-4573-bf02-39f506821360",
+    "description": "Comprehensive Postman test collection for InsureCore policy administration, rating calculations, claims lifecycle, and idempotent treasury settlements.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Authentication",
+      "item": [
+        {
+          "name": "Login - Claims Officer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"claims@insurecore.io\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login - Finance Officer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"finance@insurecore.io\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Quotes & Underwriting",
+      "item": [
+        {
+          "name": "Create Auto Quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"prd_auto_comp\",\n  \"totalSumInsured\": 50000,\n  \"deductible\": 500,\n  \"riskTier\": \"preferred\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/quotes", "host": ["{{baseUrl}}"], "path": ["quotes"] }
+          }
+        },
+        {
+          "name": "Convert Quote to Policy",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/quotes/{{quoteId}}/convert", "host": ["{{baseUrl}}"], "path": ["quotes", "{{quoteId}}", "convert"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Claims Workflow",
+      "item": [
+        {
+          "name": "Submit Claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyId\": \"pol_001\",\n  \"incidentDate\": \"2026-05-10\",\n  \"claimType\": \"collision\",\n  \"description\": \"Front bumper dent from road debris\",\n  \"claimedAmount\": 2400\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims", "host": ["{{baseUrl}}"], "path": ["claims"] }
+          }
+        },
+        {
+          "name": "Approve Claim",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "idemp_postman_appr_{{$timestamp}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payableAmount\": 1900\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims/{{claimId}}/approve", "host": ["{{baseUrl}}"], "path": ["claims", "{{claimId}}", "approve"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Settlements & Idempotency",
+      "item": [
+        {
+          "name": "Execute Settlement Payout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "idemp_stl_{{$timestamp}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claimId\": \"clm_002\",\n  \"paymentMethod\": \"direct_deposit\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/settlements", "host": ["{{baseUrl}}"], "path": ["settlements"] }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "quoteId", "value": "qte_001" },
+    { "key": "claimId", "value": "clm_001" }
+  ]
+}

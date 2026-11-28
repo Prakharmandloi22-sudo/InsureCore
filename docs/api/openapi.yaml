@@ -1,0 +1,222 @@
+openapi: 3.0.3
+info:
+  title: InsureCore Digital Insurance Platform REST API
+  description: Enterprise specification for policy administration, actuarial rating, claims adjudication, evidence verification, and idempotent settlements.
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api
+    description: Local Core API Server
+paths:
+  /health:
+    get:
+      summary: System Health & Metrics
+      responses:
+        '200':
+          description: Operational health status and entity counters
+
+  /auth/login:
+    post:
+      summary: User Authentication & JWT Issuance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: claims@insurecore.io
+                password:
+                  type: string
+                  example: Password123!
+      responses:
+        '200':
+          description: Authentication successful, returns JWT access token and user profile
+        '401':
+          description: Invalid email or password
+
+  /quotes:
+    get:
+      summary: List Quotes
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Array of quotes scoped to authenticated user role
+    post:
+      summary: Create Underwriting Quote
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, totalSumInsured, deductible]
+              properties:
+                productId:
+                  type: string
+                totalSumInsured:
+                  type: number
+                deductible:
+                  type: number
+                riskTier:
+                  type: string
+                  enum: [preferred, standard, substandard, high_risk]
+      responses:
+        '201':
+          description: Quote created and premium calculated
+
+  /quotes/{id}/convert:
+    post:
+      summary: Convert Approved Quote to Active Policy
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Active policy issued
+
+  /policies:
+    get:
+      summary: List Policies
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of policies scoped to user permissions
+
+  /claims:
+    get:
+      summary: List Claims
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of submitted and active claims
+    post:
+      summary: Submit New Insurance Claim
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [policyId, incidentDate, claimType, description, claimedAmount]
+              properties:
+                policyId:
+                  type: string
+                incidentDate:
+                  type: string
+                  format: date
+                claimType:
+                  type: string
+                description:
+                  type: string
+                claimedAmount:
+                  type: number
+      responses:
+        '201':
+          description: Claim submitted for review
+        '400':
+          description: Policy expired or date pre-inception
+
+  /claims/{id}/approve:
+    put:
+      summary: Approve Claim for Settlement
+      description: Enforces claim locking and prevents double approval.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Claim transitioned to approved status
+
+  /settlements:
+    get:
+      summary: List Settlements
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of completed settlement payouts
+    post:
+      summary: Execute Idempotent Settlement Payout
+      description: Mandatory Idempotency-Key. Strictly guarantees no claim is paid twice.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimId, paymentMethod]
+              properties:
+                claimId:
+                  type: string
+                paymentMethod:
+                  type: string
+                  enum: [direct_deposit, instant_payout, bank_transfer, cheque]
+      responses:
+        '201':
+          description: Payout executed and settled
+        '400':
+          description: Claim already settled or missing idempotency key
+
+  /settlements/webhook:
+    post:
+      summary: Payment Gateway Webhook Receiver
+      parameters:
+        - name: x-hub-signature-256
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Event verified and acknowledged
+        '401':
+          description: Invalid HMAC signature
+
+  /audit:
+    get:
+      summary: Query Immutable Audit Trail
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Filtered regulatory audit logs
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

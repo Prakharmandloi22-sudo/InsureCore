@@ -1,0 +1,256 @@
+{
+  "info": {
+    "_postman_id": "f8a7e2b1-6a42-491a-982a-bc9118e90a5f",
+    "name": "InsureCore Enterprise Insurance Platform API",
+    "description": "Comprehensive API collection for InsureCore policy management, actuarial rating, claims adjudication, evidence verification, and idempotent settlements.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. System & Health",
+      "item": [
+        {
+          "name": "Health Check & Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:5000/health" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication",
+      "item": [
+        {
+          "name": "Login (Claims Officer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"claims@insurecore.io\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login" }
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me" }
+          }
+        },
+        {
+          "name": "List Personas (Demo Switcher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/auth/personas" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Products & Quotes",
+      "item": [
+        {
+          "name": "List Active Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/products" }
+          }
+        },
+        {
+          "name": "Create Quote (Rating Engine)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"prd_auto_comp\",\n  \"totalSumInsured\": 50000,\n  \"deductible\": 500,\n  \"riskTier\": \"standard\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/quotes" }
+          }
+        },
+        {
+          "name": "Convert Quote to Policy",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/quotes/qte_001/convert" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Policies",
+      "item": [
+        {
+          "name": "List Policies",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/policies" }
+          }
+        },
+        {
+          "name": "Request Policy Endorsement",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endorsementType\": \"COVERAGE_CHANGE\",\n  \"effectiveDate\": \"2026-07-01\",\n  \"changes\": { \"total_sum_insured\": 65000 },\n  \"premiumDelta\": 150\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/policies/pol_001/endorsements" }
+          }
+        },
+        {
+          "name": "Request Policy Renewal Offer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/policies/pol_001/renew" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Claims Adjudication",
+      "item": [
+        {
+          "name": "Submit Claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyId\": \"pol_001\",\n  \"incidentDate\": \"2026-05-10\",\n  \"claimType\": \"collision\",\n  \"description\": \"Highway side collision with guard rail.\",\n  \"claimedAmount\": 3500\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims" }
+          }
+        },
+        {
+          "name": "Upload Evidence Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"POLICE_REPORT\",\n  \"fileName\": \"state_patrol_report_2026.pdf\",\n  \"notes\": \"Official patrol officer report with diagrams.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims/clm_001/evidence" }
+          }
+        },
+        {
+          "name": "Assess Claim (Calculate Deductible)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Inspection confirms physical damages. Approved.\",\n  \"deductibleApplied\": 500,\n  \"approvedAmount\": 3200\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims/clm_001/assess" }
+          }
+        },
+        {
+          "name": "Approve Claim",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Idempotency-Key", "value": "idemp_clm001_approval_postman" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payableAmount\": 2700\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/claims/clm_001/approve" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Settlements & Payments",
+      "item": [
+        {
+          "name": "Execute Payout (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Idempotency-Key", "value": "idemp_settle_payout_clm002_001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claimId\": \"clm_002\",\n  \"paymentMethod\": \"direct_deposit\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/settlements" }
+          }
+        },
+        {
+          "name": "List Settlements",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/settlements" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Analytics & Audit",
+      "item": [
+        {
+          "name": "Claims Summary Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/analytics/claims-summary" }
+          }
+        },
+        {
+          "name": "Inspect Immutable Audit Trail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/audit" }
+          }
+        }
+      ]
+    }
+  ]
+}

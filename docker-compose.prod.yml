@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: insurecore-nginx-proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      - core-api
+      - frontend
+      - python-service
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: insurecore-postgres-prod
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-insurecore_prod_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-insurecore_prod_db}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+      - ./backend/src/database/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./backend/src/database/migrations/002_constraints_and_indices.sql:/docker-entrypoint-initdb.d/02_constraints.sql
+      - ./backend/src/database/migrations/003_audit_triggers.sql:/docker-entrypoint-initdb.d/03_triggers.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-insurecore_prod_user} -d ${DB_NAME:-insurecore_prod_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: insurecore-redis-prod
+    restart: always
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redisdata_prod:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  python-service:
+    build:
+      context: ./python-service
+      dockerfile: Dockerfile
+    container_name: insurecore-analytics-prod
+    restart: always
+    environment:
+      PORT: 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  core-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: insurecore-api-prod
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://${DB_USER:-insurecore_prod_user}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-insurecore_prod_db}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      PYTHON_SERVICE_URL: http://python-service:8000
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      python-service:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: insurecore-frontend-prod
+    restart: always
+    environment:
+      NEXT_PUBLIC_API_URL: https://insurecore.local/api
+      PORT: 3000
+    depends_on:
+      - core-api
+
+volumes:
+  pgdata_prod:
+  redisdata_prod:
